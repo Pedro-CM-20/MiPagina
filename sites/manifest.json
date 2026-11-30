@@ -1,0 +1,15 @@
+{
+  "version": 1,
+  "sites": [
+    {
+      "slug": "aesthetica-mathematica",
+      "title": "Aesthetica Mathematica",
+      "description": "Visualizador interactivo de inecuaciones 1D/2D y curiosidades matemáticas.",
+      "visibility": "public",
+      "fileCount": 3,
+      "totalBytes": 59658,
+      "createdAt": "2026-11-30T11:00:00.000Z",
+      "updatedAt": "2026-11-30T11:00:00.000Z"
+    }
+  ]
+}

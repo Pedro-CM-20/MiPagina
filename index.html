@@ -1,0 +1,424 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>HTMLDrop — Publica tus páginas HTML gratis</title>
+
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Fira+Code:wght@400;500;600&family=Outfit:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+
+  <link rel="stylesheet" href="./style.css">
+</head>
+<body>
+  <canvas id="ambient-canvas" aria-hidden="true"></canvas>
+
+  <div class="page-wrapper">
+    <!-- Aviso si se abre con file:// -->
+    <div id="protocol-warning" class="alert-banner alert-warn" hidden>
+      <strong>Estás abriendo el archivo directamente (file://).</strong>
+      Para cargar la galería y usar la bóveda con PIN, haz doble clic en <code>iniciar-local.bat</code> (o ejecuta
+      <code>powershell -ExecutionPolicy Bypass -File .\serve.ps1</code>) y abre
+      <code>http://localhost:8080/</code> (o súbelo a GitHub Pages).
+    </div>
+
+    <!-- Barra de navegación -->
+    <header class="navbar">
+      <div class="logo">
+        <span class="logo-symbol">◈</span>
+        <span class="logo-text">HTML<span class="highlight">Drop</span></span>
+      </div>
+
+      <div class="nav-right">
+        <span id="public-count-badge" class="nav-badge">0 páginas públicas</span>
+        <button id="admin-toggle-btn" type="button" class="btn btn-glass btn-sm">
+          <span class="status-dot" aria-hidden="true"></span>
+          <span id="admin-toggle-label">Admin</span>
+        </button>
+      </div>
+    </header>
+
+    <!-- Cabecera Hero -->
+    <section class="hero">
+      <div class="hero-badge">GitHub Pages • Sin servidor • 100% Gratis</div>
+      <h1 class="hero-title">
+        Tu espacio para publicar <br>
+        <span class="gradient-text">páginas HTML al instante</span>
+      </h1>
+      <p class="hero-subtitle">
+        Sube un archivo <code>.html</code> suelto o una carpeta completa con CSS, JS e imágenes.
+        Previsualiza en sandbox y comparte el enlace público en segundos.
+      </p>
+
+      <div class="hero-metrics">
+        <div class="metric-card">
+          <span id="hero-total-count" class="metric-num">0</span>
+          <span class="metric-label">Sitios visibles</span>
+        </div>
+        <div class="metric-card">
+          <span class="metric-num">HTML + Carpetas</span>
+          <span class="metric-label">Soporte multiarchivo</span>
+        </div>
+        <div class="metric-card">
+          <span id="hero-status-text" class="metric-num">Solo lectura</span>
+          <span class="metric-label">Estado de sesión</span>
+        </div>
+      </div>
+    </section>
+
+    <!-- Panel Admin (oculto hasta desbloquear con PIN / Token) -->
+    <section id="admin-panel" class="admin-section" hidden>
+      <div class="admin-card glass-panel">
+        <div class="admin-header">
+          <div>
+            <div class="section-tag">Panel de Administración</div>
+            <h2>Publicar o actualizar página</h2>
+            <p class="admin-repo-line">
+              Destino: <code id="admin-repo-label">Repositorio sin configurar</code>
+            </p>
+          </div>
+          <button id="admin-lock-btn" type="button" class="btn btn-ghost btn-sm">
+            Bloquear Admin
+          </button>
+        </div>
+
+        <div id="editing-banner" class="editing-banner" hidden>
+          <span id="editing-banner-text">Actualizando archivos...</span>
+          <button id="cancel-edit-files-btn" type="button" class="btn-chip">Cancelar edición</button>
+        </div>
+
+        <div class="admin-grid">
+          <!-- Columna izquierda: Drag & Drop -->
+          <div class="drop-column">
+            <div id="dropzone" class="dropzone" tabindex="0">
+              <div class="dropzone-icon" aria-hidden="true">⬆</div>
+              <h3>Arrastra aquí tu HTML o carpeta</h3>
+              <p>
+                Puedes soltar un único <code>.html</code> (se publicará como <code>index.html</code>)
+                o una carpeta completa con estilos, scripts e imágenes.
+              </p>
+              <div class="dropzone-buttons">
+                <button id="pick-files-btn" type="button" class="btn btn-glass btn-sm">
+                  Elegir archivos
+                </button>
+                <button id="pick-folder-btn" type="button" class="btn btn-glass btn-sm">
+                  Elegir carpeta
+                </button>
+              </div>
+              <input id="file-input" type="file" multiple hidden>
+              <input id="folder-input" type="file" webkitdirectory directory multiple hidden>
+            </div>
+
+            <div id="file-summary" class="file-summary" hidden>
+              <div class="file-summary-head">
+                <span id="file-summary-stats">0 archivos</span>
+                <button id="clear-files-btn" type="button" class="btn-chip">Quitar selección</button>
+              </div>
+              <div id="file-summary-warnings" class="file-warnings" hidden></div>
+              <ul id="file-list" class="file-list"></ul>
+            </div>
+          </div>
+
+          <!-- Columna derecha: Metadatos y Publicación -->
+          <form id="upload-form" class="upload-form" novalidate>
+            <div class="field-group">
+              <label for="site-title-input">Título de la página *</label>
+              <input
+                id="site-title-input"
+                type="text"
+                placeholder="Ej. Calculadora de Física"
+                maxlength="80"
+                required
+              >
+            </div>
+
+            <div class="field-group">
+              <label for="site-slug-input">Ruta URL (slug) *</label>
+              <input
+                id="site-slug-input"
+                type="text"
+                placeholder="ej-calculadora-fisica"
+                maxlength="64"
+                required
+              >
+              <div class="url-preview-box">
+                Enlace final: <code id="slug-live-preview">./sites/mi-pagina/</code>
+              </div>
+              <div id="overwrite-warning" class="field-warn" hidden></div>
+            </div>
+
+            <div class="field-group">
+              <label for="site-desc-input">Descripción breve (opcional)</label>
+              <textarea
+                id="site-desc-input"
+                rows="2"
+                placeholder="De qué trata esta página..."
+                maxlength="220"
+              ></textarea>
+            </div>
+
+            <div class="field-group">
+              <label for="site-visibility-input">Visibilidad en la galería</label>
+              <select id="site-visibility-input">
+                <option value="public">Pública — Aparece en la portada</option>
+                <option value="unlisted">Oculta — Solo accesible con su enlace directo</option>
+              </select>
+              <p class="field-hint">
+                Nota: en GitHub Pages gratuito el repositorio es público; «Oculta» la retira de esta galería, pero los archivos siguen en el repositorio (no subas datos privados).
+              </p>
+            </div>
+
+            <div class="form-actions">
+              <button id="preview-btn" type="button" class="btn btn-glass" disabled>
+                Vista previa
+              </button>
+              <button id="publish-btn" type="submit" class="btn btn-primary" disabled>
+                Publicar en GitHub
+              </button>
+            </div>
+
+            <div id="publish-progress" class="progress-box" hidden>
+              <span id="publish-progress-text">Preparando...</span>
+              <div class="progress-track">
+                <div id="publish-progress-bar" class="progress-bar"></div>
+              </div>
+            </div>
+
+            <div id="deploy-banner" class="deploy-banner" hidden>
+              <span id="deploy-banner-dot" class="deploy-dot"></span>
+              <span id="deploy-banner-text"></span>
+              <a
+                id="deploy-banner-link"
+                class="btn-chip"
+                href="#"
+                target="_blank"
+                rel="noopener noreferrer"
+                hidden
+              >
+                Abrir ↗
+              </a>
+            </div>
+          </form>
+        </div>
+      </div>
+    </section>
+
+    <!-- Galería de sitios publicados -->
+    <section id="gallery-section" class="gallery-section">
+      <div class="section-header">
+        <div>
+          <div class="section-tag">Colección</div>
+          <h2>Páginas publicadas</h2>
+          <p id="gallery-subtitle">Páginas HTML publicadas y accesibles desde su enlace directo.</p>
+        </div>
+      </div>
+
+      <div id="gallery-grid" class="gallery-grid"></div>
+
+      <div id="gallery-empty" class="empty-state glass-panel" hidden>
+        <p>Todavía no hay páginas públicas en la galería.</p>
+        <span>Si eres el propietario, desbloquea <strong>Admin</strong> arriba para subir tu primer HTML.</span>
+      </div>
+    </section>
+
+    <footer class="footer">
+      <span>◈ HTMLDrop · Alojado gratis en GitHub Pages</span>
+      <span>Tus archivos HTML viven en <code>sites/&lt;nombre&gt;/</code></span>
+    </footer>
+  </div>
+
+  <!-- Modal de Autenticación Admin (Bóveda PIN + Token) -->
+  <div id="auth-modal" class="modal-backdrop" hidden>
+    <div class="modal-card glass-panel" role="dialog" aria-modal="true" aria-labelledby="auth-modal-title">
+      <div class="modal-head">
+        <h3 id="auth-modal-title">Acceso de Administrador</h3>
+        <button id="close-auth-btn" type="button" class="icon-close" aria-label="Cerrar">✕</button>
+      </div>
+
+      <div id="auth-error" class="alert-banner alert-error" hidden></div>
+
+      <!-- Vista 1: Desbloqueo rápido por PIN -->
+      <form id="auth-unlock-view" class="modal-form" hidden>
+        <p class="modal-desc">
+          Introduce tu PIN para descifrar localmente tu token de GitHub y activar las subidas.
+        </p>
+        <div class="field-group">
+          <label for="unlock-pin-input">Tu PIN</label>
+          <input
+            id="unlock-pin-input"
+            type="password"
+            inputmode="numeric"
+            autocomplete="current-password"
+            placeholder="••••"
+            required
+          >
+        </div>
+        <div class="modal-actions-split">
+          <button id="forget-vault-btn" type="button" class="btn btn-ghost btn-sm">
+            Olvidar token guardado
+          </button>
+          <button id="unlock-submit-btn" type="submit" class="btn btn-primary">
+            Desbloquear
+          </button>
+        </div>
+      </form>
+
+      <!-- Vista 2: Configuración inicial Token + PIN -->
+      <form id="auth-setup-view" class="modal-form" hidden>
+        <p class="modal-desc">
+          Conecta tu repositorio de GitHub con un <strong>Fine-Grained Personal Access Token</strong>.
+          Se guardará cifrado con AES-GCM usando tu PIN (nunca en texto plano).
+        </p>
+
+        <details class="token-guide">
+          <summary>¿Cómo crear el token en 1 minuto?</summary>
+          <ol>
+            <li>
+              Abre <a href="https://github.com/settings/personal-access-tokens/new" target="_blank" rel="noopener noreferrer">GitHub → Fine-grained tokens ↗</a>.
+            </li>
+            <li>Ponle un nombre (ej. <code>HTMLDrop</code>) y elige caducidad.</li>
+            <li>En <strong>Repository access</strong>, marca <em>Only select repositories</em> y elige este repositorio.</li>
+            <li>En <strong>Repository permissions</strong>, activa <strong>Contents: Read and write</strong> (y opcionalmente <em>Pages: Read</em> para ver cuándo termina cada despliegue).</li>
+            <li>Genera el token y pégalo abajo.</li>
+          </ol>
+        </details>
+
+        <div class="two-cols">
+          <div class="field-group">
+            <label for="auth-owner-input">Usuario GitHub *</label>
+            <input id="auth-owner-input" type="text" placeholder="tu-usuario" required>
+          </div>
+          <div class="field-group">
+            <label for="auth-repo-input">Repositorio *</label>
+            <input id="auth-repo-input" type="text" placeholder="mi-web-html" required>
+          </div>
+        </div>
+
+        <div class="field-group">
+          <label for="auth-branch-input">Rama</label>
+          <input id="auth-branch-input" type="text" value="main" placeholder="main">
+        </div>
+
+        <div class="field-group">
+          <label for="auth-token-input">Fine-Grained Token *</label>
+          <input
+            id="auth-token-input"
+            type="password"
+            autocomplete="off"
+            placeholder="github_pat_..."
+            required
+          >
+        </div>
+
+        <div class="field-group">
+          <label for="auth-pin-input">Crea un PIN para desbloquear (mín. 4 caracteres)</label>
+          <input
+            id="auth-pin-input"
+            type="password"
+            inputmode="numeric"
+            autocomplete="new-password"
+            placeholder="Ej. 4829"
+          >
+        </div>
+
+        <label class="checkbox-row">
+          <input id="auth-session-only" type="checkbox">
+          <span>Solo esta sesión (no guardar el token en este navegador)</span>
+        </label>
+
+        <div class="modal-actions-end">
+          <button id="auth-setup-submit-btn" type="submit" class="btn btn-primary">
+            Guardar y entrar
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Modal de Vista Previa Instantánea -->
+  <div id="preview-modal" class="modal-backdrop" hidden>
+    <div class="modal-card modal-preview glass-panel" role="dialog" aria-modal="true" aria-labelledby="preview-title">
+      <div class="modal-head">
+        <div>
+          <h3 id="preview-title">Vista previa</h3>
+          <span class="preview-sub">Ejecución aislada en sandbox antes de publicar</span>
+        </div>
+        <div class="preview-controls">
+          <button id="preview-desktop-btn" type="button" class="btn-chip is-active">Escritorio</button>
+          <button id="preview-mobile-btn" type="button" class="btn-chip">Móvil (390px)</button>
+          <button id="close-preview-btn" type="button" class="icon-close" aria-label="Cerrar">✕</button>
+        </div>
+      </div>
+
+      <div id="preview-warnings" class="alert-banner alert-warn" hidden></div>
+
+      <div class="preview-stage">
+        <iframe
+          id="preview-frame"
+          title="Vista previa del sitio"
+          sandbox="allow-scripts allow-forms allow-modals"
+        ></iframe>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal de Edición Rápida de Metadatos -->
+  <div id="meta-modal" class="modal-backdrop" hidden>
+    <div class="modal-card glass-panel" role="dialog" aria-modal="true" aria-labelledby="meta-modal-title">
+      <div class="modal-head">
+        <h3 id="meta-modal-title">Editar datos del sitio</h3>
+        <button id="close-meta-btn" type="button" class="icon-close" aria-label="Cerrar">✕</button>
+      </div>
+
+      <form id="meta-form" class="modal-form">
+        <p class="modal-desc">Sitio: <code id="meta-slug-label">/sites/.../</code></p>
+
+        <div class="field-group">
+          <label for="meta-title-input">Título *</label>
+          <input id="meta-title-input" type="text" maxlength="80" required>
+        </div>
+
+        <div class="field-group">
+          <label for="meta-desc-input">Descripción</label>
+          <textarea id="meta-desc-input" rows="3" maxlength="220"></textarea>
+        </div>
+
+        <div class="field-group">
+          <label for="meta-visibility-input">Visibilidad</label>
+          <select id="meta-visibility-input">
+            <option value="public">Pública (en portada)</option>
+            <option value="unlisted">Oculta (solo con enlace)</option>
+          </select>
+        </div>
+
+        <div class="modal-actions-end">
+          <button id="cancel-meta-btn" type="button" class="btn btn-ghost">Cancelar</button>
+          <button type="submit" class="btn btn-primary">Guardar cambios</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Modal de Confirmación de Borrado -->
+  <div id="delete-modal" class="modal-backdrop" hidden>
+    <div class="modal-card glass-panel" role="dialog" aria-modal="true" aria-labelledby="delete-modal-title">
+      <div class="modal-head">
+        <h3 id="delete-modal-title">Eliminar página</h3>
+        <button id="close-delete-btn" type="button" class="icon-close" aria-label="Cerrar">✕</button>
+      </div>
+      <p class="modal-desc">
+        Se eliminarán todos los archivos de <strong id="delete-site-name"></strong> del repositorio de GitHub. Esta acción no se puede deshacer desde la galería.
+      </p>
+      <div class="modal-actions-end">
+        <button id="cancel-delete-btn" type="button" class="btn btn-ghost">Cancelar</button>
+        <button id="confirm-delete-btn" type="button" class="btn btn-danger">Sí, eliminar</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="toast-container" class="toast-container" aria-live="polite"></div>
+
+  <script type="module" src="./js/app.js"></script>
+</body>
+</html>

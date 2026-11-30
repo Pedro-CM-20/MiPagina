@@ -1,0 +1,376 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Aesthetica Mathematica — Inequations & Visual Math</title>
+  
+  <!-- Google Fonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Fira+Code:wght@400;500;600&family=Outfit:wght@300;400;500;600;700;800&family=Playfair+Display:ital,wght@0,600;1,600&display=swap" rel="stylesheet">
+  
+  <!-- KaTeX for pristine math typography -->
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.css">
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.js"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/contrib/auto-render.min.js"></script>
+
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <!-- Ambient background glow canvas -->
+  <canvas id="ambient-canvas"></canvas>
+
+  <div class="page-wrapper">
+    <!-- Navbar -->
+    <header class="navbar">
+      <div class="logo">
+        <span class="logo-symbol">∮</span>
+        <span class="logo-text">aesthetica<span class="highlight">.math</span></span>
+      </div>
+      <nav class="nav-links">
+        <a href="#visualizer">1D Inequations</a>
+        <a href="#plane-2d">2D Plane</a>
+        <a href="#gallery">Inequality Types</a>
+        <a href="#gems">Math Oddities</a>
+      </nav>
+      <div class="theme-badge">
+        <span class="pulse-dot"></span> Real-time Solver
+      </div>
+    </header>
+
+    <!-- Hero Section -->
+    <section class="hero">
+      <div class="hero-badge">Inequalities • Analysis • Visual proofs</div>
+      <h1 class="hero-title">
+        The elegant geometry of <br>
+        <span class="gradient-text">Inequations & Pure Math</span>
+      </h1>
+      <p class="hero-subtitle">
+        Equations tell you where things meet. Inequations describe entire territories, 
+        bounds of the physical universe, and the frontiers where functions cannot cross.
+      </p>
+      <div class="hero-metrics">
+        <div class="metric-card">
+          <span class="metric-num">\(x \in (a, b)\)</span>
+          <span class="metric-label">Intervals & Sets</span>
+        </div>
+        <div class="metric-card">
+          <span class="metric-num">\(\mathbb{R}^1 \to \mathbb{R}^2\)</span>
+          <span class="metric-label">Geometric Shading</span>
+        </div>
+        <div class="metric-card">
+          <span class="metric-num">\(e^{i\pi} + 1 = 0\)</span>
+          <span class="metric-label">Euler & Beyond</span>
+        </div>
+      </div>
+    </section>
+
+    <!-- SECTION 1: Interactive 1D Inequation Visualizer -->
+    <section id="visualizer" class="content-section">
+      <div class="section-header">
+        <div class="section-tag">Interactive Tool</div>
+        <h2>1D Inequation Lab & Number Line</h2>
+        <p>Adjust inequality parameters and watch the solution set, interval notation, and live number line adapt in real time.</p>
+      </div>
+
+      <div class="lab-card glass-panel">
+        <div class="lab-controls">
+          <div class="control-group">
+            <label>Inequation Type</label>
+            <div class="pill-selector" id="ineq-type-tabs">
+              <button class="pill-btn active" data-type="linear">Linear: \(ax + b \bowtie c\)</button>
+              <button class="pill-btn" data-type="absolute">Absolute: \(|x - h| \bowtie r\)</button>
+              <button class="pill-btn" data-type="quadratic">Quadratic: \(x^2 - k^2 \bowtie 0\)</button>
+            </div>
+          </div>
+
+          <!-- Dynamic parameter sliders -->
+          <div id="dynamic-sliders" class="sliders-grid">
+            <!-- Will be populated by JS -->
+          </div>
+
+          <div class="control-row">
+            <label>Relation:</label>
+            <div class="rel-buttons" id="relation-selector">
+              <button class="rel-btn active" data-rel="<">&lt;</button>
+              <button class="rel-btn" data-rel="<=">&le;</button>
+              <button class="rel-btn" data-rel=">">&gt;</button>
+              <button class="rel-btn" data-rel=">=">&ge;</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="lab-display">
+          <div class="math-preview-box">
+            <div class="preview-item">
+              <span class="preview-label">Formulation</span>
+              <div id="formula-katex" class="katex-render"></div>
+            </div>
+            <div class="preview-item">
+              <span class="preview-label">Solution Interval</span>
+              <div id="solution-katex" class="katex-render highlight-math"></div>
+            </div>
+            <div class="preview-item">
+              <span class="preview-label">Set-Builder Notation</span>
+              <div id="set-katex" class="katex-render"></div>
+            </div>
+          </div>
+
+          <!-- Interactive SVG Number line -->
+          <div class="numberline-container">
+            <div class="numberline-legend">
+              <span><span class="legend-dot open"></span> Strict (\(&lt;, &gt;\)) : Open / Excluded</span>
+              <span><span class="legend-dot closed"></span> Non-strict (\(\le, \ge\)) : Closed / Included</span>
+            </div>
+            <svg id="numberline-svg" viewBox="0 0 800 130" width="100%" height="130"></svg>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- SECTION 2: 2D Inequality Visualizer -->
+    <section id="plane-2d" class="content-section">
+      <div class="section-header">
+        <div class="section-tag">Cartesian Plane</div>
+        <h2>2D Half-Planes & Boundaries</h2>
+        <p>In two dimensions, an inequation partitions \(\mathbb{R}^2\) into an infinite illuminated region.</p>
+      </div>
+
+      <div class="glass-panel plane-2d-container">
+        <div class="plane-sidebar">
+          <div class="plane-formula-display">
+            <span class="tiny-label">Active 2D Inequality</span>
+            <div id="plane-katex" class="katex-render large-math"></div>
+          </div>
+
+          <div class="plane-control-panel">
+            <div class="slider-box">
+              <div class="slider-meta">
+                <span>Slope \(m\): <strong id="m-val">1.0</strong></span>
+              </div>
+              <input type="range" id="m-slider" min="-3" max="3" step="0.2" value="1.0">
+            </div>
+
+            <div class="slider-box">
+              <div class="slider-meta">
+                <span>Intercept \(b\): <strong id="b-val">0.0</strong></span>
+              </div>
+              <input type="range" id="b-slider" min="-5" max="5" step="0.5" value="0.0">
+            </div>
+
+            <div class="slider-box">
+              <label>Inequality Condition</label>
+              <div class="rel-buttons" id="plane-rel-selector">
+                <button class="rel-btn active" data-rel=">=">\(y \ge mx + b\)</button>
+                <button class="rel-btn" data-rel="<=">\(y \le mx + b\)</button>
+                <button class="rel-btn" data-rel=">">\(y > mx + b\)</button>
+                <button class="rel-btn" data-rel="<">\(y < mx + b\)</button>
+              </div>
+            </div>
+
+            <div class="quick-presets">
+              <span class="tiny-label">Presets</span>
+              <div class="preset-pills">
+                <button class="mini-pill" onclick="setPlanePreset(2, -1, '>=')">Upper Wedge \(y \ge 2x-1\)</button>
+                <button class="mini-pill" onclick="setPlanePreset(-0.5, 2, '<')">Negative Slope \(y < -0.5x+2\)</button>
+                <button class="mini-pill" onclick="setPlanePreset(0, 3, '<=')">Horizontal Bound \(y \le 3\)</button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="plane-canvas-wrapper">
+          <canvas id="cartesian-canvas" width="550" height="420"></canvas>
+          <div class="canvas-hint">Drag or hover over the grid to probe coordinates \((x, y)\)</div>
+          <div id="coord-probe" class="coord-probe">Hover plane</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- SECTION 3: Deep Inequality Gallery -->
+    <section id="gallery" class="content-section">
+      <div class="section-header">
+        <div class="section-tag">Essential Catalog</div>
+        <h2>Inequalities That Shape Mathematics</h2>
+        <p>From textbook algebra to the bedrock theorems of functional analysis and physics.</p>
+      </div>
+
+      <div class="cards-grid">
+        <!-- Card 1: Linear -->
+        <div class="card glass-panel">
+          <div class="card-icon">01</div>
+          <div class="card-badge">Algebra I</div>
+          <h3>Linear Inequations</h3>
+          <p class="card-desc">The rule that surprises every student: multiplying or dividing by a negative number reverses the direction of the inequality.</p>
+          <div class="card-formula">
+            \(-2x + 6 < 14 \iff x > -4\)
+          </div>
+          <div class="card-insight">
+            <strong>Why?</strong> Multiplying by \(-1\) is a reflection through the origin zero. Left becomes right, greater becomes smaller.
+          </div>
+        </div>
+
+        <!-- Card 2: Quadratic Sign Chart -->
+        <div class="card glass-panel">
+          <div class="card-icon">02</div>
+          <div class="card-badge">Sign Analysis</div>
+          <h3>Quadratic & Polynomial Inequations</h3>
+          <p class="card-desc">Solved not by blindly taking roots, but by factoring and inspecting the intervals between critical zeros.</p>
+          <div class="card-formula">
+            \(x^2 - 5x + 6 \le 0 \iff (x-2)(x-3) \le 0\)
+          </div>
+          <div class="card-solution">
+            Solution: \(x \in [2, 3]\)
+          </div>
+          <div class="card-insight">
+            A parabola opening upward is under or on the axis strictly between its roots.
+          </div>
+        </div>
+
+        <!-- Card 3: AM-GM Inequality -->
+        <div class="card glass-panel highlight-card">
+          <div class="card-icon">03</div>
+          <div class="card-badge gold">Olympiad Classic</div>
+          <h3>AM-GM Inequality</h3>
+          <p class="card-desc">The Arithmetic Mean of non-negative reals is never smaller than their Geometric Mean. Equality holds iff all numbers are identical.</p>
+          <div class="card-formula">
+            \(\frac{a_1 + a_2 + \dots + a_n}{n} \ge \sqrt[n]{a_1 a_2 \dots a_n}\)
+          </div>
+          <div class="card-insight">
+            Geometrically: A square encloses maximum area among all rectangles of a fixed perimeter.
+          </div>
+        </div>
+
+        <!-- Card 4: Cauchy-Schwarz -->
+        <div class="card glass-panel">
+          <div class="card-icon">04</div>
+          <div class="card-badge">Linear Algebra</div>
+          <h3>Cauchy-Schwarz Inequality</h3>
+          <p class="card-desc">States that the inner product of two vectors is bounded by the product of their norms. The foundation of quantum uncertainty!</p>
+          <div class="card-formula">
+            \(|\langle \mathbf{u}, \mathbf{v} \rangle|^2 \le \langle \mathbf{u}, \mathbf{u} \rangle \cdot \langle \mathbf{v}, \mathbf{v} \rangle\)
+          </div>
+          <div class="card-insight">
+            Equivalent to stating that \(\cos^2(\theta) \le 1\) in Euclidean vector spaces.
+          </div>
+        </div>
+
+        <!-- Card 5: Triangle Inequality -->
+        <div class="card glass-panel">
+          <div class="card-icon">05</div>
+          <div class="card-badge">Metric Geometry</div>
+          <h3>The Triangle Inequality</h3>
+          <p class="card-desc">The shortest path between two points is the direct straight line. A defining axiom of all normed vector spaces.</p>
+          <div class="card-formula">
+            \(\|\mathbf{x} + \mathbf{y}\| \le \|\mathbf{x}\| + \|\mathbf{y}\|\)
+          </div>
+          <div class="card-insight">
+            Reverse variant: \(\|\mathbf{x} - \mathbf{y}\| \ge |\|\mathbf{x}\| - \|\mathbf{y}\||\).
+          </div>
+        </div>
+
+        <!-- Card 6: Bernoulli's Inequality -->
+        <div class="card glass-panel">
+          <div class="card-icon">06</div>
+          <div class="card-badge">Analysis</div>
+          <h3>Bernoulli's Inequality</h3>
+          <p class="card-desc">Approximates powers of \((1+x)\). Vital for proving limits, compound interest bounds, and convergence of Euler's number \(e\).</p>
+          <div class="card-formula">
+            \((1 + x)^r \ge 1 + rx \quad (\forall x > -1, r \ge 1)\)
+          </div>
+          <div class="card-insight">
+            Proved easily using mathematical induction or concavity of convex curves.
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- SECTION 4: "Some Math Shit" (Visual Curiosities & Wonders) -->
+    <section id="gems" class="content-section">
+      <div class="section-header">
+        <div class="section-tag">Pure Aesthetics</div>
+        <h2>Mathematical Curiosities & Mind-Benders</h2>
+        <p>A few of the universe's most poetic mathematical equations, constants, and symmetries.</p>
+      </div>
+
+      <div class="gems-container">
+        <!-- Interactive Euler Circle -->
+        <div class="gem-feature glass-panel">
+          <div class="gem-info">
+            <span class="gem-pill">Complex Analysis</span>
+            <h3>Euler’s Identity & The Unit Circle</h3>
+            <p>Called <em>"the most beautiful formula in mathematics"</em> by Richard Feynman. It binds the five fundamental constants of nature: \(0, 1, e, i, \pi\).</p>
+            <div class="katex-hero-render">
+              \[e^{i\theta} = \cos(\theta) + i\sin(\theta)\]
+            </div>
+            <p class="small-text">Drag slider \(\theta\) to trace the rotation through imaginary space:</p>
+            <div class="euler-slider-wrap">
+              <label>\(\theta = \) <span id="euler-angle-val">\(\pi\) rad (180°)</span></label>
+              <input type="range" id="euler-slider" min="0" max="6.28318" step="0.05" value="3.14159">
+            </div>
+            <div id="euler-eval-katex" class="euler-eval">
+              <!-- JS rendered -->
+            </div>
+          </div>
+          <div class="gem-interactive">
+            <canvas id="euler-canvas" width="320" height="320"></canvas>
+          </div>
+        </div>
+
+        <!-- Gallery of Math Wonders -->
+        <div class="wonders-row">
+          <div class="wonder-box glass-panel">
+            <div class="wonder-header">
+              <span class="wonder-sym">§</span>
+              <h4>The Basel Problem</h4>
+            </div>
+            <div class="wonder-math">
+              \[\sum_{n=1}^{\infty} \frac{1}{n^2} = \frac{\pi^2}{6}\]
+            </div>
+            <p>Why does squaring all positive integers and summing their reciprocals reveal the ratio of a circle's circumference?! Solved by Leonhard Euler in 1734.</p>
+          </div>
+
+          <div class="wonder-box glass-panel">
+            <div class="wonder-header">
+              <span class="wonder-sym">∞</span>
+              <h4>The Gaussian Integral</h4>
+            </div>
+            <div class="wonder-math">
+              \[\int_{-\infty}^{\infty} e^{-x^2} dx = \sqrt{\pi}\]
+            </div>
+            <p>The total area under the bell curve of the standard normal distribution equals \(\sqrt{\pi}\). Evaluated elegantly by squaring the integral into polar coordinates.</p>
+          </div>
+
+          <div class="wonder-box glass-panel">
+            <div class="wonder-header">
+              <span class="wonder-sym">φ</span>
+              <h4>The Golden Ratio & Continued Fractions</h4>
+            </div>
+            <div class="wonder-math">
+              \[\phi = 1 + \frac{1}{1 + \frac{1}{1 + \frac{1}{\ddots}}} = \frac{1 + \sqrt{5}}{2}\]
+            </div>
+            <p>The "most irrational" number in mathematics because its continued fraction consists purely of 1s, making it the slowest to approximate with fractions.</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Footer -->
+    <footer class="footer">
+      <div class="footer-content">
+        <div class="footer-left">
+          <span class="footer-logo">∮ aesthetica.math</span>
+          <p>An interactive homage to inequalities, analysis, and visual mathematical elegance.</p>
+        </div>
+        <div class="footer-quote">
+          <em>"Mathematics, rightly viewed, possesses not only truth, but supreme beauty."</em>
+          <span>— Bertrand Russell</span>
+        </div>
+      </div>
+    </footer>
+  </div>
+
+  <script src="app.js"></script>
+</body>
+</html>
